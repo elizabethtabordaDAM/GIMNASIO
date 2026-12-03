@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [
@@ -12,7 +14,7 @@ import androidx.room.RoomDatabase
         ProgresoRetoEntity::class,
         RegistroEntrenamientoEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class GimnasioDatabase : RoomDatabase() {
@@ -22,6 +24,13 @@ abstract class GimnasioDatabase : RoomDatabase() {
     abstract fun registroDao(): RegistroEntrenamientoDao
 
     companion object {
+        // Agrega la columna de la foto sin borrar los registros existentes
+        private val MIGRACION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE registros_entrenamiento ADD COLUMN fotoArchivo TEXT")
+            }
+        }
+
         @Volatile
         private var INSTANCIA: GimnasioDatabase? = null
 
@@ -32,6 +41,7 @@ abstract class GimnasioDatabase : RoomDatabase() {
                     GimnasioDatabase::class.java,
                     "gimnasio_database"
                 )
+                    .addMigrations(MIGRACION_2_3)
                     .fallbackToDestructiveMigration()
                     .build()
                 INSTANCIA = instancia

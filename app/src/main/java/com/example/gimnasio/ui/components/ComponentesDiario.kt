@@ -24,6 +24,12 @@ import androidx.compose.ui.unit.dp
 import com.example.gimnasio.data.RegistroEntrenamientoEntity
 import com.example.gimnasio.data.objetivos
 import com.example.gimnasio.viewmodel.EstadisticasDiario
+import androidx.compose.foundation.clickable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
 
 // =====================================================
 //  COMPONENTES REUTILIZABLES
@@ -91,6 +97,7 @@ fun RegistroItem(
     onAlternarCompletado: () -> Unit
 ) {
     val nombreObjetivo = objetivos.getOrNull(registro.indiceObjetivo)?.nombre ?: "Entrenamiento"
+    var verFoto by remember { mutableStateOf(false) }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -125,6 +132,25 @@ fun RegistroItem(
             if (registro.nota.isNotBlank()) {
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(text = registro.nota, style = MaterialTheme.typography.bodyMedium)
+            }
+
+            // Foto de la pizarra (si el registro tiene una)
+            registro.fotoArchivo?.let { foto ->
+                Spacer(modifier = Modifier.height(8.dp))
+                FotoRutina(
+                    nombreArchivo = foto,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(160.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable { verFoto = true }
+                )
+                Text(
+                    text = "📷 Pizarra · toca la foto para verla completa",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (verFoto) FotoCompletaDialog(foto) { verFoto = false }
             }
 
             Spacer(modifier = Modifier.height(4.dp))

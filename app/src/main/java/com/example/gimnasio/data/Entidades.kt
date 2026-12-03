@@ -32,5 +32,6 @@ data class RegistroEntrenamientoEntity(
     val fecha: String,
     val duracionMinutos: Int,
     val nota: String,
-    val completado: Boolean
+    val completado: Boolean,
+    val fotoArchivo: String? = null
 )

@@ -11,6 +11,9 @@ import com.example.gimnasio.data.retosFlash
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import com.example.gimnasio.util.FotosRutina
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 data class EstadisticasDiario(
     val totalSesiones: Int = 0,
@@ -133,7 +136,13 @@ class GimnasioViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun eliminarRegistro(registro: RegistroEntrenamientoEntity) {
-        viewModelScope.launch { repositorio.eliminarRegistro(registro) }
+        viewModelScope.launch {
+            repositorio.eliminarRegistro(registro)
+            // También borra la foto de la pizarra para no dejar archivos huérfanos
+            withContext(Dispatchers.IO) {
+                FotosRutina.eliminar(getApplication<Application>(), registro.fotoArchivo)
+            }
+        }
     }
 
     fun alternarCompletado(registro: RegistroEntrenamientoEntity) {
