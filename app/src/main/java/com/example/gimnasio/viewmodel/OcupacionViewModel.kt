@@ -3,6 +3,7 @@ package com.example.gimnasio.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.gimnasio.data.OcupacionRepository
+import com.example.gimnasio.data.SesionManager
 import com.example.gimnasio.data.remote.AlternativaDto
 import com.example.gimnasio.data.remote.OcupacionDto
 import com.example.gimnasio.util.musculoDe
@@ -19,14 +20,14 @@ data class ListaUiState(
     val cargando: Boolean = false,
     val ocupaciones: List<OcupacionDto> = emptyList(),
     val error: String? = null,
-    val procesandoId: String? = null      // id del registro que se está modificando
+    val procesandoId: String? = null
 )
 
 data class SugerenciaUiState(
     val cargando: Boolean = false,
     val maquina: String = "",
     val musculo: String = "",
-    val reportado: Boolean = false,       // ya se hizo el POST
+    val reportado: Boolean = false,
     val alternativa: AlternativaDto? = null,
     val error: String? = null
 )
@@ -35,8 +36,8 @@ class OcupacionViewModel : ViewModel() {
 
     private val repo by lazy { OcupacionRepository() }
 
-    // Temporal: cuando hagamos el login, aquí irá el usuario activo
-    private val usuarioActual = "Invitado"
+    private val usuarioActual: String
+        get() = SesionManager.nombreUsuario.value.ifBlank { "Invitado" }
 
     private val _lista = MutableStateFlow(ListaUiState())
     val lista: StateFlow<ListaUiState> = _lista.asStateFlow()
@@ -44,15 +45,12 @@ class OcupacionViewModel : ViewModel() {
     private val _sugerencia = MutableStateFlow(SugerenciaUiState())
     val sugerencia: StateFlow<SugerenciaUiState> = _sugerencia.asStateFlow()
 
-
-
     private fun mensajeDeError(e: Exception): String = when (e) {
         is IOException -> "Sin conexión. Revisa tu internet e intenta de nuevo."
         is HttpException -> "El servidor respondió con error (${e.code()})."
         else -> "Ocurrió un error inesperado."
     }
 
-    // ---------- GET ----------
     fun cargarOcupaciones() {
         if (_lista.value.cargando) return
         viewModelScope.launch {
@@ -67,13 +65,14 @@ class OcupacionViewModel : ViewModel() {
         }
     }
 
-    // ---------- PUT / DELETE ----------
-    fun cambiarEstado(o: OcupacionDto) = ejecutarAccion(o.id) { repo.cambiarEstado(o, !o.ocupada) }
+    fun cambiarEstado(o: OcupacionDto) = ejecutarAccion(o.id) {
+        repo.cambiarEstado(o.copy(reportadoPor = usuarioActual), !o.ocupada)
+    }
 
     fun eliminar(o: OcupacionDto) = ejecutarAccion(o.id) { repo.eliminar(o.id) }
 
     private fun ejecutarAccion(id: String, accion: suspend () -> Unit) {
-        if (_lista.value.procesandoId != null) return      // evita envíos duplicados
+        if (_lista.value.procesandoId != null) return
         viewModelScope.launch {
             _lista.update { it.copy(procesandoId = id, error = null) }
             try {
@@ -89,9 +88,8 @@ class OcupacionViewModel : ViewModel() {
         }
     }
 
-    // ---------- POST + GET: "Esta máquina está ocupada" ----------
     fun reportarYSugerir(maquina: String) {
-        if (_sugerencia.value.cargando) return             // evita doble toque
+        if (_sugerencia.value.cargando) return
         val musculo = musculoDe(maquina)
         _sugerencia.value = SugerenciaUiState(cargando = true, maquina = maquina, musculo = musculo)
         viewModelScope.launch {

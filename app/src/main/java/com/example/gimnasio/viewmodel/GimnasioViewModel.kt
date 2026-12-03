@@ -6,21 +6,19 @@ import androidx.lifecycle.viewModelScope
 import com.example.gimnasio.data.GimnasioDatabase
 import com.example.gimnasio.data.GimnasioRepository
 import com.example.gimnasio.data.RegistroEntrenamientoEntity
+import com.example.gimnasio.data.SesionManager
 import com.example.gimnasio.data.retosFlash
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
-// Números que se muestran en la parte de estadísticas del Diario
 data class EstadisticasDiario(
     val totalSesiones: Int = 0,
     val completadas: Int = 0,
     val totalMinutos: Int = 0
 )
+
+@OptIn(ExperimentalCoroutinesApi::class)
 class GimnasioViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repositorio: GimnasioRepository
@@ -34,26 +32,36 @@ class GimnasioViewModel(application: Application) : AndroidViewModel(application
         )
     }
 
-    // ---------- Favoritos (lista de índices, igual que antes) ----------
-    val favoritos: StateFlow<List<Int>> = repositorio.favoritos
-        .map { lista -> lista.map { it.indiceObjetivo } }
+    private val uidActual: Int get() = SesionManager.usuarioId.value
+
+    // ---------- Favoritos filtrados por usuario ----------
+    val favoritos: StateFlow<List<Int>> = SesionManager.usuarioId
+        .flatMapLatest { uid ->
+            if (uid == -1) flowOf(emptyList())
+            else repositorio.observarFavoritos(uid).map { lista -> lista.map { it.indiceObjetivo } }
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     fun alternarFavorito(indice: Int) {
+        val uid = uidActual
+        if (uid == -1) return
         viewModelScope.launch {
             if (favoritos.value.contains(indice)) {
-                repositorio.quitarFavorito(indice)
+                repositorio.quitarFavorito(indice, uid)
             } else {
-                repositorio.agregarFavorito(indice)
+                repositorio.agregarFavorito(indice, uid)
             }
         }
     }
 
-    // ---------- Retos Flash (un contador por reto, igual que antes) ----------
-    val progresoRetos: StateFlow<List<Int>> = repositorio.progresoRetos
-        .map { lista ->
-            List(retosFlash.size) { i ->
-                lista.find { it.indiceReto == i }?.diasCompletados ?: 0
+    // ---------- Retos Flash filtrados por usuario ----------
+    val progresoRetos: StateFlow<List<Int>> = SesionManager.usuarioId
+        .flatMapLatest { uid ->
+            if (uid == -1) flowOf(List(retosFlash.size) { 0 })
+            else repositorio.observarProgresoRetos(uid).map { lista ->
+                List(retosFlash.size) { i ->
+                    lista.find { it.indiceReto == i }?.diasCompletados ?: 0
+                }
             }
         }
         .stateIn(
@@ -63,23 +71,29 @@ class GimnasioViewModel(application: Application) : AndroidViewModel(application
         )
 
     fun completarDiaReto(indice: Int) {
+        val uid = uidActual
+        if (uid == -1) return
         viewModelScope.launch {
-            repositorio.guardarProgresoReto(indice, progresoRetos.value[indice] + 1)
+            repositorio.guardarProgresoReto(indice, progresoRetos.value[indice] + 1, uid)
         }
     }
 
     fun reiniciarReto(indice: Int) {
+        val uid = uidActual
+        if (uid == -1) return
         viewModelScope.launch {
-            repositorio.guardarProgresoReto(indice, 0)
+            repositorio.guardarProgresoReto(indice, 0, uid)
         }
     }
 
-    // ---------- Diario de entrenamiento ----------
-    // Todos los registros guardados (se usa para buscar el que se va a editar)
-    val registros: StateFlow<List<RegistroEntrenamientoEntity>> = repositorio.registros
+    // ---------- Diario de entrenamiento filtrado por usuario ----------
+    val registros: StateFlow<List<RegistroEntrenamientoEntity>> = SesionManager.usuarioId
+        .flatMapLatest { uid ->
+            if (uid == -1) flowOf(emptyList())
+            else repositorio.observarRegistros(uid)
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    // Filtro por objetivo: -1 significa "todos"
     private val _filtroObjetivo = MutableStateFlow(-1)
     val filtroObjetivo: StateFlow<Int> = _filtroObjetivo
 
@@ -87,13 +101,11 @@ class GimnasioViewModel(application: Application) : AndroidViewModel(application
         _filtroObjetivo.value = indiceObjetivo
     }
 
-    // Registros ya filtrados
     val registrosFiltrados: StateFlow<List<RegistroEntrenamientoEntity>> =
-        combine(repositorio.registros, _filtroObjetivo) { lista, filtro ->
+        combine(registros, _filtroObjetivo) { lista, filtro ->
             if (filtro == -1) lista else lista.filter { it.indiceObjetivo == filtro }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    // Estadísticas de lo que se está viendo
     val estadisticas: StateFlow<EstadisticasDiario> = registrosFiltrados
         .map { lista ->
             EstadisticasDiario(
@@ -105,11 +117,19 @@ class GimnasioViewModel(application: Application) : AndroidViewModel(application
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), EstadisticasDiario())
 
     fun guardarRegistro(registro: RegistroEntrenamientoEntity) {
-        viewModelScope.launch { repositorio.insertarRegistro(registro) }
+        val uid = uidActual
+        if (uid == -1) return
+        viewModelScope.launch {
+            repositorio.insertarRegistro(registro.copy(usuarioId = uid))
+        }
     }
 
     fun actualizarRegistro(registro: RegistroEntrenamientoEntity) {
-        viewModelScope.launch { repositorio.actualizarRegistro(registro) }
+        val uid = uidActual
+        if (uid == -1) return
+        viewModelScope.launch {
+            repositorio.actualizarRegistro(registro.copy(usuarioId = uid))
+        }
     }
 
     fun eliminarRegistro(registro: RegistroEntrenamientoEntity) {

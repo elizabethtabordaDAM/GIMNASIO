@@ -1,9 +1,18 @@
 package com.example.gimnasio.navigation
 
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -14,20 +23,43 @@ import com.example.gimnasio.data.actividades
 import com.example.gimnasio.data.objetivos
 import com.example.gimnasio.data.retosFlash
 import com.example.gimnasio.ui.screens.*
+import com.example.gimnasio.viewmodel.AuthViewModel
 import com.example.gimnasio.viewmodel.GimnasioViewModel
-import com.example.gimnasio.viewmodel.OcupacionViewModel
-import com.example.gimnasio.ui.screens.NutricionScreen
 import com.example.gimnasio.viewmodel.NutricionViewModel
+import com.example.gimnasio.viewmodel.OcupacionViewModel
 
 @Composable
 fun AppNavegacion() {
+    val authVm: AuthViewModel = viewModel()
+    val estadoAuth by authVm.estado.collectAsState()
+
+    if (estadoAuth.cargando) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
+        return
+    }
+
+    val usuarioActual = estadoAuth.usuarioActual
+    if (usuarioActual == null) {
+        LoginScreen(
+            estado = estadoAuth,
+            onIniciarSesion = { correo, clave -> authVm.iniciarSesion(correo, clave) },
+            onRegistrar = { nombre, correo, clave -> authVm.registrarUsuario(nombre, correo, clave) },
+            onLimpiarError = { authVm.limpiarError() }
+        )
+        return
+    }
+
     val navController = rememberNavController()
     val viewModel: GimnasioViewModel = viewModel()
     val ocupacionVm: OcupacionViewModel = viewModel()
+    val nutricionVm: NutricionViewModel = viewModel()
+
+    var mostrarConfirmacionCerrarSesion by remember { mutableStateOf(false) }
 
     val listaOcupacion by ocupacionVm.lista.collectAsState()
     val sugerencia by ocupacionVm.sugerencia.collectAsState()
-    val nutricionVm: NutricionViewModel = viewModel()
     val estadoNutricion by nutricionVm.estado.collectAsState()
     val progresoRetos by viewModel.progresoRetos.collectAsState()
     val favoritos by viewModel.favoritos.collectAsState()
@@ -37,20 +69,74 @@ fun AppNavegacion() {
     val estadisticas by viewModel.estadisticas.collectAsState()
     val filtroObjetivo by viewModel.filtroObjetivo.collectAsState()
 
+    if (mostrarConfirmacionCerrarSesion) {
+        AlertDialog(
+            onDismissRequest = { mostrarConfirmacionCerrarSesion = false },
+            title = { Text("Cerrar sesión") },
+            text = { Text("¿Estás seguro de que deseas cerrar sesión?") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        mostrarConfirmacionCerrarSesion = false
+                        authVm.cerrarSesion()
+                    }
+                ) {
+                    Text("Sí, cerrar sesión")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { mostrarConfirmacionCerrarSesion = false }) {
+                    Text("Cancelar")
+                }
+            }
+        )
+    }
+
     NavHost(navController = navController, startDestination = "inicio") {
         composable("inicio") {
-            GIMNASIO(
-                onObjetivoClick = { indice -> navController.navigate("rutina/$indice") },
-                onActividadClick = { indice -> navController.navigate("actividad/$indice") },
-                onRetoClick = { indice -> navController.navigate("reto/$indice") },
-                progresoRetos = progresoRetos,
-                favoritos = favoritos,
-                onFavoritoClick = alternarFavorito,
-                onVerFavoritos = { navController.navigate("favoritos") },
-                onVerDiario = { navController.navigate("diario") },
-                onVerOcupacion = { navController.navigate("ocupacion") },
-                onVerNutricion = { navController.navigate("nutricion") }
-            )
+            Column(modifier = Modifier.fillMaxSize()) {
+                Surface(
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .statusBarsPadding()
+                            .padding(horizontal = 16.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "👤 Hola, ${usuarioActual.nombre}",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                        TextButton(
+                            onClick = { mostrarConfirmacionCerrarSesion = true },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                        ) {
+                            Text("Cerrar sesión", style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                }
+
+                Box(modifier = Modifier.weight(1f)) {
+                    GIMNASIO(
+                        onObjetivoClick = { indice -> navController.navigate("rutina/$indice") },
+                        onActividadClick = { indice -> navController.navigate("actividad/$indice") },
+                        onRetoClick = { indice -> navController.navigate("reto/$indice") },
+                        progresoRetos = progresoRetos,
+                        favoritos = favoritos,
+                        onFavoritoClick = alternarFavorito,
+                        onVerFavoritos = { navController.navigate("favoritos") },
+                        onVerDiario = { navController.navigate("diario") },
+                        onVerOcupacion = { navController.navigate("ocupacion") },
+                        onVerNutricion = { navController.navigate("nutricion") }
+                    )
+                }
+            }
         }
 
         composable("nutricion") {
@@ -84,7 +170,6 @@ fun AppNavegacion() {
             )
         }
 
-        // ----- Diario de entrenamiento -----
         composable("diario") {
             DiarioScreen(
                 registros = registrosFiltrados,
@@ -177,9 +262,6 @@ fun AppNavegacion() {
             )
         }
 
-
-
-        // NUEVA pantalla: ejercicios del día
         composable(
             route = "dia/{objetivo}/{dia}",
             arguments = listOf(

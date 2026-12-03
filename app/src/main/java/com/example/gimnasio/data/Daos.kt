@@ -8,52 +8,56 @@ import androidx.room.Query
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
-// ---------- Favoritos ----------
+@Dao
+interface UsuarioDao {
+    @Query("SELECT * FROM usuarios WHERE LOWER(correo) = LOWER(:correo) AND clave = :clave LIMIT 1")
+    suspend fun autenticar(correo: String, clave: String): UsuarioEntity?
+
+    @Query("SELECT * FROM usuarios WHERE id = :id LIMIT 1")
+    suspend fun obtenerPorId(id: Int): UsuarioEntity?
+
+    @Query("SELECT COUNT(*) FROM usuarios")
+    suspend fun contarUsuarios(): Int
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertar(usuario: UsuarioEntity): Long
+}
+
 @Dao
 interface FavoritoDao {
-
-    @Query("SELECT * FROM favoritos ORDER BY agregadoEn ASC")
-    fun observarTodos(): Flow<List<FavoritoEntity>>
+    @Query("SELECT * FROM favoritos WHERE usuarioId = :usuarioId")
+    fun observarPorUsuario(usuarioId: Int): Flow<List<FavoritoEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertar(favorito: FavoritoEntity)
 
-    @Query("DELETE FROM favoritos WHERE indiceObjetivo = :indice")
-    suspend fun eliminar(indice: Int)
+    @Query("DELETE FROM favoritos WHERE indiceObjetivo = :indice AND usuarioId = :usuarioId")
+    suspend fun eliminar(indice: Int, usuarioId: Int)
 }
 
-// ---------- Progreso de los Retos Flash ----------
 @Dao
 interface ProgresoRetoDao {
-
-    @Query("SELECT * FROM progreso_retos")
-    fun observarTodos(): Flow<List<ProgresoRetoEntity>>
+    @Query("SELECT * FROM progreso_retos WHERE usuarioId = :usuarioId")
+    fun observarPorUsuario(usuarioId: Int): Flow<List<ProgresoRetoEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun guardar(progreso: ProgresoRetoEntity)
 }
 
-// ---------- Diario de entrenamiento (CRUD completo) ----------
 @Dao
 interface RegistroEntrenamientoDao {
+    @Query("SELECT * FROM registros_entrenamiento WHERE usuarioId = :usuarioId ORDER BY id DESC")
+    fun observarPorUsuario(usuarioId: Int): Flow<List<RegistroEntrenamientoEntity>>
 
-    // Consultar todos, el más nuevo primero
-    @Query("SELECT * FROM registros_entrenamiento ORDER BY id DESC")
-    fun observarTodos(): Flow<List<RegistroEntrenamientoEntity>>
-
-    // Consultar uno solo (para editarlo)
-    @Query("SELECT * FROM registros_entrenamiento WHERE id = :id")
+    @Query("SELECT * FROM registros_entrenamiento WHERE id = :id LIMIT 1")
     suspend fun obtenerPorId(id: Int): RegistroEntrenamientoEntity?
 
-    // Crear
     @Insert
     suspend fun insertar(registro: RegistroEntrenamientoEntity)
 
-    // Actualizar
     @Update
     suspend fun actualizar(registro: RegistroEntrenamientoEntity)
 
-    // Eliminar
     @Delete
     suspend fun eliminar(registro: RegistroEntrenamientoEntity)
 }

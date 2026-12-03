@@ -7,30 +7,31 @@ class GimnasioRepository(
     private val progresoRetoDao: ProgresoRetoDao,
     private val registroDao: RegistroEntrenamientoDao
 ) {
+    fun observarFavoritos(usuarioId: Int): Flow<List<FavoritoEntity>> =
+        favoritoDao.observarPorUsuario(usuarioId)
 
-    // ---------- Datos que la app observa (Flow) ----------
-    val favoritos: Flow<List<FavoritoEntity>> = favoritoDao.observarTodos()
-    val progresoRetos: Flow<List<ProgresoRetoEntity>> = progresoRetoDao.observarTodos()
-    val registros: Flow<List<RegistroEntrenamientoEntity>> = registroDao.observarTodos()
+    fun observarProgresoRetos(usuarioId: Int): Flow<List<ProgresoRetoEntity>> =
+        progresoRetoDao.observarPorUsuario(usuarioId)
 
-    // ---------- Favoritos ----------
-    suspend fun agregarFavorito(indice: Int) {
-        favoritoDao.insertar(FavoritoEntity(indiceObjetivo = indice))
+    fun observarRegistros(usuarioId: Int): Flow<List<RegistroEntrenamientoEntity>> =
+        registroDao.observarPorUsuario(usuarioId)
+
+    suspend fun agregarFavorito(indice: Int, usuarioId: Int) {
+        favoritoDao.insertar(FavoritoEntity(indiceObjetivo = indice, usuarioId = usuarioId))
     }
 
-    suspend fun quitarFavorito(indice: Int) {
-        favoritoDao.eliminar(indice)
+    suspend fun quitarFavorito(indice: Int, usuarioId: Int) {
+        favoritoDao.eliminar(indice, usuarioId)
     }
 
-    // ---------- Retos Flash ----------
-    suspend fun guardarProgresoReto(indice: Int, dias: Int) {
-        progresoRetoDao.guardar(ProgresoRetoEntity(indiceReto = indice, diasCompletados = dias))
+    suspend fun guardarProgresoReto(indice: Int, dias: Int, usuarioId: Int) {
+        progresoRetoDao.guardar(
+            ProgresoRetoEntity(indiceReto = indice, usuarioId = usuarioId, diasCompletados = dias)
+        )
     }
 
-    // ---------- Diario de entrenamiento (CRUD) ----------
-    suspend fun obtenerRegistro(id: Int): RegistroEntrenamientoEntity? {
-        return registroDao.obtenerPorId(id)
-    }
+    suspend fun obtenerRegistro(id: Int): RegistroEntrenamientoEntity? =
+        registroDao.obtenerPorId(id)
 
     suspend fun insertarRegistro(registro: RegistroEntrenamientoEntity) {
         registroDao.insertar(registro)
