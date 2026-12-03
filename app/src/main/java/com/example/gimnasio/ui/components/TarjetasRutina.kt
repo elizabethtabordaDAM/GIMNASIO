@@ -93,7 +93,7 @@ fun DiaRutinaCard(dia: DiaRutina, onClick: () -> Unit) {
 }
 
 @Composable
-fun EjercicioCard(ejercicio: Ejercicio) {
+fun EjercicioCard(ejercicio: Ejercicio, onMaquinaOcupada: (() -> Unit)? = null) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -155,6 +155,20 @@ fun EjercicioCard(ejercicio: Ejercicio) {
                 text = ejercicio.descripcion,
                 style = MaterialTheme.typography.bodyMedium
             )
+
+            if (onMaquinaOcupada != null) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Button(
+                    onClick = onMaquinaOcupada,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    )
+                ) {
+                    Text("🔴 Máquina ocupada, dame una alternativa")
+                }
+            }
         }
     }
 }

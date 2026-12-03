@@ -1,6 +1,7 @@
 package com.example.gimnasio.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -14,13 +15,15 @@ import com.example.gimnasio.data.objetivos
 import com.example.gimnasio.data.retosFlash
 import com.example.gimnasio.ui.screens.*
 import com.example.gimnasio.viewmodel.GimnasioViewModel
-
+import com.example.gimnasio.viewmodel.OcupacionViewModel
 
 @Composable
-
 fun AppNavegacion() {
     val navController = rememberNavController()
     val viewModel: GimnasioViewModel = viewModel()
+    val ocupacionVm: OcupacionViewModel = viewModel()
+    val listaOcupacion by ocupacionVm.lista.collectAsState()
+    val sugerencia by ocupacionVm.sugerencia.collectAsState()
     val progresoRetos by viewModel.progresoRetos.collectAsState()
     val favoritos by viewModel.favoritos.collectAsState()
     val alternarFavorito: (Int) -> Unit = { indice -> viewModel.alternarFavorito(indice) }
@@ -28,8 +31,6 @@ fun AppNavegacion() {
     val todosLosRegistros by viewModel.registros.collectAsState()
     val estadisticas by viewModel.estadisticas.collectAsState()
     val filtroObjetivo by viewModel.filtroObjetivo.collectAsState()
-
-
 
     NavHost(navController = navController, startDestination = "inicio") {
         composable("inicio") {
@@ -41,9 +42,31 @@ fun AppNavegacion() {
                 favoritos = favoritos,
                 onFavoritoClick = alternarFavorito,
                 onVerFavoritos = { navController.navigate("favoritos") },
-                onVerDiario = { navController.navigate("diario") }
+                onVerDiario = { navController.navigate("diario") },
+                onVerOcupacion = { navController.navigate("ocupacion") }
             )
         }
+
+        composable("ocupacion") {
+            LaunchedEffect(Unit) { ocupacionVm.cargarOcupaciones() }
+            OcupacionScreen(
+                estado = listaOcupacion,
+                onActualizar = { ocupacionVm.cargarOcupaciones() },
+                onCambiarEstado = { ocupacionVm.cambiarEstado(it) },
+                onEliminar = { ocupacionVm.eliminar(it) },
+                onVolver = { navController.popBackStack() }
+            )
+        }
+
+        composable("alternativa") {
+            AlternativaScreen(
+                estado = sugerencia,
+                onReintentar = { ocupacionVm.reintentarSugerencia() },
+                onVerOcupacion = { navController.navigate("ocupacion") },
+                onVolver = { navController.popBackStack() }
+            )
+        }
+
         // ----- Diario de entrenamiento -----
         composable("diario") {
             DiarioScreen(
@@ -136,6 +159,7 @@ fun AppNavegacion() {
                 onVolver = { navController.popBackStack() }
             )
         }
+
         // NUEVA pantalla: ejercicios del día
         composable(
             route = "dia/{objetivo}/{dia}",
@@ -149,7 +173,11 @@ fun AppNavegacion() {
             DiaScreen(
                 objetivo = objetivos[iObjetivo],
                 dia = objetivos[iObjetivo].dias[iDia],
-                onVolver = { navController.popBackStack() }
+                onVolver = { navController.popBackStack() },
+                onMaquinaOcupada = { nombre ->
+                    ocupacionVm.reportarYSugerir(nombre)
+                    navController.navigate("alternativa")
+                }
             )
         }
     }

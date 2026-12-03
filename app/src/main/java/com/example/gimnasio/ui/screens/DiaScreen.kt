@@ -24,10 +24,16 @@ import androidx.compose.ui.unit.dp
 import com.example.gimnasio.model.DiaRutina
 import com.example.gimnasio.model.Objetivo
 import com.example.gimnasio.ui.components.EjercicioCard
+import com.example.gimnasio.util.usaMaquina
 
 // ---------------------------------------------------------------------
 @Composable
-fun DiaScreen(objetivo: Objetivo, dia: DiaRutina, onVolver: () -> Unit) {
+fun DiaScreen(
+    objetivo: Objetivo,
+    dia: DiaRutina,
+    onVolver: () -> Unit,
+    onMaquinaOcupada: (String) -> Unit = {}
+){
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -79,7 +85,14 @@ fun DiaScreen(objetivo: Objetivo, dia: DiaRutina, onVolver: () -> Unit) {
             }
         } else {
             items(dia.detalle) { ejercicio ->
-                EjercicioCard(ejercicio)
+                EjercicioCard(
+                    ejercicio = ejercicio,
+                    onMaquinaOcupada = if (usaMaquina(ejercicio.nombre)) {
+                        { onMaquinaOcupada(ejercicio.nombre) }
+                    } else {
+                        null
+                    }
+                )
             }
         }
 
