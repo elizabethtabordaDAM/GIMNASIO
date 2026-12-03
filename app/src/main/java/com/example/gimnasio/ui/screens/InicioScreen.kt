@@ -57,7 +57,9 @@ fun GIMNASIO(
     onFavoritoClick: (Int) -> Unit = {},
     onVerFavoritos: () -> Unit = {},
     onVerDiario: () -> Unit = {},
-    onVerOcupacion: () -> Unit = {}
+    onVerOcupacion: () -> Unit = {},
+    onVerNutricion: () -> Unit = {}
+
 ) {
     // Scroll vertical de toda la pantalla (deslizar hacia arriba / abajo)
     Column(
@@ -165,6 +167,16 @@ fun GIMNASIO(
         ) {
             Text("🚦 Ocupación de máquinas en vivo")
         }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Button(
+            onClick = onVerNutricion,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("🥗 Recuperación post-entreno")
+        }
+
         // ----- Objetivos (deslizar a los lados y tocar para ver la rutina) -----
         TituloSeccion("¿Cuál es tu objetivo?", "Desliza para ver todos →")
 

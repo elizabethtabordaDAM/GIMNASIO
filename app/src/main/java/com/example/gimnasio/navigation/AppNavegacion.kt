@@ -16,14 +16,19 @@ import com.example.gimnasio.data.retosFlash
 import com.example.gimnasio.ui.screens.*
 import com.example.gimnasio.viewmodel.GimnasioViewModel
 import com.example.gimnasio.viewmodel.OcupacionViewModel
+import com.example.gimnasio.ui.screens.NutricionScreen
+import com.example.gimnasio.viewmodel.NutricionViewModel
 
 @Composable
 fun AppNavegacion() {
     val navController = rememberNavController()
     val viewModel: GimnasioViewModel = viewModel()
     val ocupacionVm: OcupacionViewModel = viewModel()
+
     val listaOcupacion by ocupacionVm.lista.collectAsState()
     val sugerencia by ocupacionVm.sugerencia.collectAsState()
+    val nutricionVm: NutricionViewModel = viewModel()
+    val estadoNutricion by nutricionVm.estado.collectAsState()
     val progresoRetos by viewModel.progresoRetos.collectAsState()
     val favoritos by viewModel.favoritos.collectAsState()
     val alternarFavorito: (Int) -> Unit = { indice -> viewModel.alternarFavorito(indice) }
@@ -43,7 +48,19 @@ fun AppNavegacion() {
                 onFavoritoClick = alternarFavorito,
                 onVerFavoritos = { navController.navigate("favoritos") },
                 onVerDiario = { navController.navigate("diario") },
-                onVerOcupacion = { navController.navigate("ocupacion") }
+                onVerOcupacion = { navController.navigate("ocupacion") },
+                onVerNutricion = { navController.navigate("nutricion") }
+            )
+        }
+
+        composable("nutricion") {
+            NutricionScreen(
+                estado = estadoNutricion,
+                onSeleccionarObjetivo = { cat, term, cons ->
+                    nutricionVm.cargarRecomendacion(cat, term, cons)
+                },
+                onReintentar = { nutricionVm.reintentar() },
+                onVolver = { navController.popBackStack() }
             )
         }
 
@@ -159,6 +176,8 @@ fun AppNavegacion() {
                 onVolver = { navController.popBackStack() }
             )
         }
+
+
 
         // NUEVA pantalla: ejercicios del día
         composable(
