@@ -25,7 +25,7 @@ import com.example.gimnasio.model.DiaRutina
 import com.example.gimnasio.model.Objetivo
 import com.example.gimnasio.ui.components.EjercicioCard
 import com.example.gimnasio.util.usaMaquina
-
+import com.example.gimnasio.ui.components.TemporizadorDescansoCard
 // ---------------------------------------------------------------------
 @Composable
 fun DiaScreen(
@@ -94,6 +94,11 @@ fun DiaScreen(
                     }
                 )
             }
+        }
+
+        if (dia.detalle.isNotEmpty()) {
+            // Sensor físico (acelerómetro): agitar el celular inicia el descanso
+            item { TemporizadorDescansoCard() }
         }
 
         item {
