@@ -21,6 +21,9 @@ data class AuthUiState(
 class AuthViewModel(application: Application) : AndroidViewModel(application) {
     private val usuarioDao = GimnasioDatabase.obtener(application).usuarioDao()
 
+    // Evita procesar dos veces un toque doble en "Iniciar sesión" o "Registrarme"
+    private var ocupado = false
+
     private val _estado = MutableStateFlow(AuthUiState())
     val estado: StateFlow<AuthUiState> = _estado.asStateFlow()
 
@@ -42,13 +45,19 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
             _estado.update { it.copy(error = "Completa correo y contraseña") }
             return
         }
+        if (ocupado) return
+        ocupado = true
         viewModelScope.launch {
-            val usuario = usuarioDao.autenticar(correo.trim(), clave.trim())
-            if (usuario != null) {
-                SesionManager.guardarSesion(getApplication(), usuario.id, usuario.nombre, usuario.correo)
-                _estado.update { it.copy(usuarioActual = usuario, error = null) }
-            } else {
-                _estado.update { it.copy(error = "Correo o contraseña incorrectos") }
+            try {
+                val usuario = usuarioDao.autenticar(correo.trim(), clave.trim())
+                if (usuario != null) {
+                    SesionManager.guardarSesion(getApplication(), usuario.id, usuario.nombre, usuario.correo)
+                    _estado.update { it.copy(usuarioActual = usuario, error = null) }
+                } else {
+                    _estado.update { it.copy(error = "Correo o contraseña incorrectos") }
+                }
+            } finally {
+                ocupado = false
             }
         }
     }
@@ -58,18 +67,29 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
             _estado.update { it.copy(error = "Todos los campos son obligatorios") }
             return
         }
+        if (ocupado) return
+        ocupado = true
         viewModelScope.launch {
-            val nuevoId = usuarioDao.insertar(
-                UsuarioEntity(nombre = nombre.trim(), correo = correo.trim(), clave = clave.trim())
-            ).toInt()
-            if (nuevoId > 0) {
-                val creado = usuarioDao.obtenerPorId(nuevoId)
-                if (creado != null) {
-                    SesionManager.guardarSesion(getApplication(), creado.id, creado.nombre, creado.correo)
-                    _estado.update { it.copy(usuarioActual = creado, error = null) }
+            try {
+                // La tabla no tiene índice único en correo: se valida aquí para no duplicar cuentas
+                if (usuarioDao.obtenerPorCorreo(correo.trim()) != null) {
+                    _estado.update { it.copy(error = "Ese correo ya está registrado") }
+                    return@launch
                 }
-            } else {
-                _estado.update { it.copy(error = "Ese correo ya está registrado") }
+                val nuevoId = usuarioDao.insertar(
+                    UsuarioEntity(nombre = nombre.trim(), correo = correo.trim(), clave = clave.trim())
+                ).toInt()
+                if (nuevoId > 0) {
+                    val creado = usuarioDao.obtenerPorId(nuevoId)
+                    if (creado != null) {
+                        SesionManager.guardarSesion(getApplication(), creado.id, creado.nombre, creado.correo)
+                        _estado.update { it.copy(usuarioActual = creado, error = null) }
+                    }
+                } else {
+                    _estado.update { it.copy(error = "Ese correo ya está registrado") }
+                }
+            } finally {
+                ocupado = false
             }
         }
     }

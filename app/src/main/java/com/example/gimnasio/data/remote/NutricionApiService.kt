@@ -6,6 +6,7 @@ import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.GET
 import retrofit2.http.Query
+import java.util.concurrent.TimeUnit
 
 data class OpenFoodResponse(
     @SerializedName("products") val products: List<AlimentoDto> = emptyList()
@@ -37,6 +38,10 @@ interface NutricionApiService {
 
 object NutricionRetrofitClient {
     private val okHttpClient = OkHttpClient.Builder()
+        // Open Food Facts es lento en búsquedas: más tiempo antes de rendirse
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(25, TimeUnit.SECONDS)
+        .writeTimeout(15, TimeUnit.SECONDS)
         .addInterceptor { chain ->
             val request = chain.request().newBuilder()
                 .header("User-Agent", "GimnasioApp-Android/1.0 (contacto@gimnasioapp.com)")

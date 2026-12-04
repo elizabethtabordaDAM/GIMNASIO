@@ -125,20 +125,27 @@ fun AppNavegacion() {
                 Box(modifier = Modifier.weight(1f)) {
                     GIMNASIO(
                         onObjetivoClick = { indice -> navController.navigate("rutina/$indice") },
-                        onActividadClick = { indice -> navController.navigate("actividad/$indice") },
-                        onRetoClick = { indice -> navController.navigate("reto/$indice") },
                         progresoRetos = progresoRetos,
                         favoritos = favoritos,
                         onFavoritoClick = alternarFavorito,
                         onVerFavoritos = { navController.navigate("favoritos") },
                         onVerDiario = { navController.navigate("diario") },
                         onVerOcupacion = { navController.navigate("ocupacion") },
-                        onVerNutricion = { navController.navigate("nutricion") }
+                        onVerNutricion = { navController.navigate("nutricion") },
+                        onVerRitmo = { navController.navigate("ritmo") }
                     )
                 }
             }
         }
 
+        composable("ritmo") {
+            RitmoScreen(
+                progresoRetos = progresoRetos,
+                onActividadClick = { indice -> navController.navigate("actividad/$indice") },
+                onRetoClick = { indice -> navController.navigate("reto/$indice") },
+                onVolver = { navController.popBackStack() }
+            )
+        }
         composable("nutricion") {
             NutricionScreen(
                 estado = estadoNutricion,
@@ -277,7 +284,7 @@ fun AppNavegacion() {
                 onVolver = { navController.popBackStack() },
                 onMaquinaOcupada = { nombre ->
                     ocupacionVm.reportarYSugerir(nombre)
-                    navController.navigate("alternativa")
+                    navController.navigate("alternativa") { launchSingleTop = true }
                 }
             )
         }

@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,16 +59,18 @@ fun FormularioRegistroScreen(
         SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date())
     }
 
-    var indiceObjetivo by remember { mutableStateOf(registroInicial?.indiceObjetivo ?: -1) }
-    var fecha by remember { mutableStateOf(registroInicial?.fecha ?: fechaHoy) }
-    var duracion by remember { mutableStateOf(registroInicial?.duracionMinutos?.toString() ?: "") }
-    var nota by remember { mutableStateOf(registroInicial?.nota ?: "") }
-    var intentoGuardar by remember { mutableStateOf(false) }
+    var indiceObjetivo by rememberSaveable { mutableStateOf(registroInicial?.indiceObjetivo ?: -1) }
+    var fecha by rememberSaveable { mutableStateOf(registroInicial?.fecha ?: fechaHoy) }
+    var duracion by rememberSaveable { mutableStateOf(registroInicial?.duracionMinutos?.toString() ?: "") }
+    var nota by rememberSaveable { mutableStateOf(registroInicial?.nota ?: "") }
+    var intentoGuardar by rememberSaveable { mutableStateOf(false) }
+    // Evita guardar dos veces si se toca el botón rápido
+    var guardando by rememberSaveable { mutableStateOf(false) }
 
     // Foto de la pizarra
     val fotoOriginal = registroInicial?.fotoArchivo
-    var fotoArchivo by remember { mutableStateOf(fotoOriginal) }
-    var mostrandoCamara by remember { mutableStateOf(false) }
+    var fotoArchivo by rememberSaveable { mutableStateOf(fotoOriginal) }
+    var mostrandoCamara by rememberSaveable { mutableStateOf(false) }
 
     // Borra una foto solo si se tomó durante esta edición (no la que ya estaba guardada)
     fun descartarSiEsNueva(nombre: String?) {
@@ -77,7 +80,7 @@ fun FormularioRegistroScreen(
     // Validaciones básicas
     val duracionNumero = duracion.toIntOrNull()
     val errorObjetivo = indiceObjetivo == -1
-    val errorFecha = fecha.isBlank()
+    val errorFecha = !fechaValida(fecha)
     val errorDuracion = duracionNumero == null || duracionNumero !in 1..300
 
     // Pantalla de cámara (reemplaza el formulario mientras se toma la foto)
@@ -130,7 +133,7 @@ fun FormularioRegistroScreen(
             singleLine = true,
             isError = intentoGuardar && errorFecha,
             supportingText = {
-                if (intentoGuardar && errorFecha) Text("La fecha no puede estar vacía")
+                if (intentoGuardar && errorFecha) Text("Usa una fecha válida: dd/mm/aaaa")
             },
             modifier = Modifier.fillMaxWidth()
         )
@@ -196,8 +199,10 @@ fun FormularioRegistroScreen(
 
         Button(
             onClick = {
+                if (guardando) return@Button
                 intentoGuardar = true
                 if (!errorObjetivo && !errorFecha && !errorDuracion) {
+                    guardando = true
                     onGuardar(
                         RegistroEntrenamientoEntity(
                             id = registroInicial?.id ?: 0,
@@ -215,6 +220,7 @@ fun FormularioRegistroScreen(
                     }
                 }
             },
+            enabled = !guardando,
             modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.primary,
@@ -233,5 +239,17 @@ fun FormularioRegistroScreen(
         ) {
             Text("Cancelar")
         }
+    }
+}
+
+/** Acepta solo fechas reales con formato dd/MM/yyyy (rechaza "hola" o 31/02/2026). */
+private fun fechaValida(texto: String): Boolean {
+    if (texto.isBlank()) return false
+    return try {
+        val formato = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+        formato.isLenient = false
+        formato.parse(texto.trim()) != null && texto.trim().length == 10
+    } catch (_: Exception) {
+        false
     }
 }

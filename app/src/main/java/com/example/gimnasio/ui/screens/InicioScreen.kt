@@ -1,5 +1,7 @@
 package com.example.gimnasio.ui.screens
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,8 +17,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -29,39 +29,35 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.example.gimnasio.data.actividades
-import com.example.gimnasio.data.estadosEnergia
 import com.example.gimnasio.data.objetivos
-import com.example.gimnasio.data.retosFlash
-import com.example.gimnasio.ui.components.ActividadCard
 import com.example.gimnasio.ui.components.ObjetivoCard
 import com.example.gimnasio.ui.components.PerfilHeroeCard
 import com.example.gimnasio.ui.components.ResultadoBusquedaItem
-import com.example.gimnasio.ui.components.RetoFlashCard
-import com.example.gimnasio.ui.components.SemaforoItem
 import com.example.gimnasio.ui.components.TituloSeccion
 import com.example.gimnasio.ui.theme.GIMNASIOTheme
 import com.example.gimnasio.util.buscarObjetivos
 
+/**
+ * Inicio simplificado: saludo, buscador, perfil, objetivos y accesos rápidos.
+ * Lo demás (energía, actividades y retos) vive ahora en RitmoScreen.
+ */
 @Composable
 fun GIMNASIO(
     onObjetivoClick: (Int) -> Unit = {},
-    onActividadClick: (Int) -> Unit = {},
-    onRetoClick: (Int) -> Unit = {},
     progresoRetos: List<Int> = listOf(0, 0, 0),
     favoritos: List<Int> = emptyList(),
     onFavoritoClick: (Int) -> Unit = {},
     onVerFavoritos: () -> Unit = {},
     onVerDiario: () -> Unit = {},
     onVerOcupacion: () -> Unit = {},
-    onVerNutricion: () -> Unit = {}
-
+    onVerNutricion: () -> Unit = {},
+    onVerRitmo: () -> Unit = {}
 ) {
-    // Scroll vertical de toda la pantalla (deslizar hacia arriba / abajo)
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -82,6 +78,7 @@ fun GIMNASIO(
 
         Spacer(modifier = Modifier.height(16.dp))
 
+        // ----- Buscador -----
         var busqueda by remember { mutableStateOf("") }
         val resultados = buscarObjetivos(busqueda)
 
@@ -93,7 +90,6 @@ fun GIMNASIO(
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(
                 onSearch = {
-                    // Al dar Enter, abre la primera rutina que coincide
                     if (resultados.isNotEmpty()) {
                         onObjetivoClick(resultados[0])
                     }
@@ -102,7 +98,6 @@ fun GIMNASIO(
             modifier = Modifier.fillMaxWidth()
         )
 
-        // Resultados en vivo, debajo del buscador
         if (busqueda.isNotBlank()) {
             Spacer(modifier = Modifier.height(8.dp))
 
@@ -125,59 +120,12 @@ fun GIMNASIO(
 
         Spacer(modifier = Modifier.height(20.dp))
 
+        // ----- Perfil con nivel, XP y racha -----
         PerfilHeroeCard(racha = progresoRetos.sum())
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(24.dp))
 
-        Button(
-            onClick = onVerFavoritos,
-            modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
-            )
-        ) {
-            Text("❤️ Mis rutinas favoritas (${favoritos.size})")
-        }
-
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Button(
-            onClick = onVerDiario,
-            modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
-            )
-        ) {
-            Text("📝 Mi diario de entrenamiento")
-        }
-
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Button(
-            onClick = onVerOcupacion,
-            modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
-            )
-        ) {
-            Text("🚦 Ocupación de máquinas en vivo")
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Button(
-            onClick = onVerNutricion,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("🥗 Recuperación post-entreno")
-        }
-
-        // ----- Objetivos (deslizar a los lados y tocar para ver la rutina) -----
+        // ----- Objetivos -----
         TituloSeccion("¿Cuál es tu objetivo?", "Desliza para ver todos →")
 
         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -190,82 +138,114 @@ fun GIMNASIO(
                 )
             }
         }
+
         Spacer(modifier = Modifier.height(28.dp))
 
-        // ----- Muévete a tu ritmo -----
-        TituloSeccion("¿Poco tiempo? ", "¡Muévete al ritmo que quieras! Elige tu opción ideal y entrena feliz.💃 →")
-
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            itemsIndexed(actividades) { indice, actividad ->
-                ActividadCard(actividad, onClick = { onActividadClick(indice) })
-            }
-        }
-        Spacer(modifier = Modifier.height(28.dp))
-
-        // ----- Semáforo de Fatiga -----
-        // ----- Semáforo de Fatiga -----
-        TituloSeccion("¿Cómo va esa energía?", " Hoy entrenas para ti.Tu entrenamiento se adapta a cómo te sientes")
-
-        var energiaSeleccionada by remember { mutableStateOf(-1) }
+        // ----- Accesos rápidos (antes eran botones largos y secciones sueltas) -----
+        TituloSeccion("Explora", "Todo lo demás, a un toque")
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            estadosEnergia.forEachIndexed { indice, estado ->
-                SemaforoItem(
-                    estado = estado,
-                    seleccionado = energiaSeleccionada == indice,
-                    onClick = { energiaSeleccionada = indice },
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-
-        if (energiaSeleccionada != -1) {
-            val elegido = estadosEnergia[energiaSeleccionada]
-            Spacer(modifier = Modifier.height(10.dp))
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = elegido.color.copy(alpha = 0.18f),
-                    contentColor = MaterialTheme.colorScheme.onSurface
-                )
-            ) {
-                Text(
-                    text = elegido.mensaje,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(14.dp)
-                )
-            }
-        }
-        Spacer(modifier = Modifier.height(28.dp))
-
-        // ----- Retos Flash -----
-        TituloSeccion("Retos Flash ⚡", "¿Sin tiempo? Mantén tu racha con un micro-reto")
-
-        for (indice in retosFlash.indices) {
-            RetoFlashCard(
-                reto = retosFlash[indice],
-                diasCompletados = progresoRetos[indice],
-                onClick = { onRetoClick(indice) }
+            AccesoRapido(
+                emoji = "❤️",
+                titulo = "Favoritas",
+                detalle = "${favoritos.size} guardadas",
+                onClick = onVerFavoritos,
+                modifier = Modifier.weight(1f)
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            AccesoRapido(
+                emoji = "📝",
+                titulo = "Mi diario",
+                detalle = "Historial y fotos",
+                onClick = onVerDiario,
+                modifier = Modifier.weight(1f)
+            )
         }
 
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            AccesoRapido(
+                emoji = "🚦",
+                titulo = "Ocupación",
+                detalle = "Máquinas en vivo",
+                onClick = onVerOcupacion,
+                modifier = Modifier.weight(1f)
+            )
+            AccesoRapido(
+                emoji = "🥗",
+                titulo = "Recuperación",
+                detalle = "Post-entreno",
+                onClick = onVerNutricion,
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        AccesoRapido(
+            emoji = "⚡",
+            titulo = "A tu ritmo",
+            detalle = "Energía, actividades suaves y Retos Flash",
+            onClick = onVerRitmo,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
     }
-
-
 }
+
+@Composable
+private fun AccesoRapido(
+    emoji: String,
+    titulo: String,
+    detalle: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Text(text = emoji, style = MaterialTheme.typography.headlineSmall)
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = titulo,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Text(
+                text = detalle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
 @Preview(showBackground = true)
 @Composable
 fun GIMNASIOPreview() {
     GIMNASIOTheme {
-        Surface(color = MaterialTheme.colorScheme.background, contentColor = 	MaterialTheme.colorScheme.onSurface) {
+        Surface(
+            color = MaterialTheme.colorScheme.background,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ) {
             GIMNASIO()
         }
     }
 }
-
-

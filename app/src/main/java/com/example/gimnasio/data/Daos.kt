@@ -21,6 +21,8 @@ interface UsuarioDao {
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertar(usuario: UsuarioEntity): Long
+    @Query("SELECT * FROM usuarios WHERE LOWER(correo) = LOWER(:correo) LIMIT 1")
+    suspend fun obtenerPorCorreo(correo: String): UsuarioEntity?
 }
 
 @Dao
