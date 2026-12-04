@@ -29,4 +29,10 @@ interface GimnasioApiService {
     // ----- Alternativas por músculo -----
     @GET("alternativas")
     suspend fun getAlternativas(@Query("musculo") musculo: String): List<AlternativaDto>
+
+    // Alternativas del mismo tipo de movimiento (más precisas que por músculo)
+    @GET("alternativas")
+    suspend fun getAlternativasPorMovimiento(
+        @Query("movimiento") movimiento: String
+    ): List<AlternativaDto>
 }

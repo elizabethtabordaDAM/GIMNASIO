@@ -6,6 +6,7 @@ import com.example.gimnasio.data.remote.OcupacionDto
 import com.example.gimnasio.data.remote.OcupacionRequest
 import com.example.gimnasio.data.remote.RetrofitClient
 import com.example.gimnasio.data.remote.aRequest
+import com.example.gimnasio.util.movimientoDe
 import retrofit2.HttpException
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -55,7 +56,14 @@ class OcupacionRepository(
     // GET (alternativas) + GET (ocupaciones): sugiere una que NO esté ocupada
     suspend fun sugerirAlternativa(maquina: String, musculo: String): AlternativaDto? {
         val ocupadas = obtenerOcupaciones().filter { it.ocupada }.map { it.maquina }
-        val candidatas = listaSegura { api.getAlternativas(musculo) }
-        return candidatas.firstOrNull { it.ejercicio != maquina && it.ejercicio !in ocupadas }
+        fun libre(lista: List<AlternativaDto>) =
+            lista.firstOrNull { it.ejercicio != maquina && it.ejercicio !in ocupadas }
+
+        // 1) Alternativa del mismo movimiento (peso muerto -> otra bisagra de cadera, etc.)
+        val porMovimiento = listaSegura { api.getAlternativasPorMovimiento(movimientoDe(maquina)) }
+        libre(porMovimiento)?.let { return it }
+
+        // 2) Si no hay, cualquiera del mismo músculo
+        return libre(listaSegura { api.getAlternativas(musculo) })
     }
 }
