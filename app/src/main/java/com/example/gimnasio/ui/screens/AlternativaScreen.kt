@@ -28,7 +28,7 @@ fun AlternativaScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            "Máquina ocupada 🔴",
+            "Equipo no disponible 🔴",
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold
         )
@@ -53,7 +53,7 @@ fun AlternativaScreen(
 
             estado.alternativa == null -> {
                 Text(
-                    "Reportamos la máquina como ocupada, pero no hay alternativas libres " +
+                    "Reportamos el equipo como no disponible, pero no hay alternativas libres " +
                             "para ${estado.musculo} por ahora.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

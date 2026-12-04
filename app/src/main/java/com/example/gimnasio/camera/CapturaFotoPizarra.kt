@@ -16,6 +16,13 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import android.content.res.Configuration
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -225,64 +232,119 @@ private fun VistaCamara(
         }
     }
 
-    Column(
-        modifier = Modifier.fillMaxSize().statusBarsPadding().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Text("Foto de la pizarra", style = MaterialTheme.typography.titleLarge)
+    val horizontal = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-        if (iniciando) CircularProgressIndicator()
+    // Acción del botón "Tomar foto" (igual que antes, solo que ahora se reutiliza en ambas orientaciones)
+    val tomarFoto: () -> Unit = tomar@{
+        val archivo = try {
+            FotosRutina.crearArchivo(context)
+        } catch (e: Exception) {
+            mensaje = "No se pudo preparar el archivo: ${e.message ?: "error"}"
+            return@tomar
+        }
+        guardando = true
+        mensaje = "Guardando foto..."
 
-        AndroidView(
-            factory = { previewView },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(420.dp)
-                .clip(RoundedCornerShape(20.dp))
-        )
-
-        Text(mensaje, style = MaterialTheme.typography.bodyMedium)
-
-        Button(
-            onClick = {
-                val archivo = try {
-                    FotosRutina.crearArchivo(context)
-                } catch (e: Exception) {
-                    mensaje = "No se pudo preparar el archivo: ${e.message ?: "error"}"
-                    return@Button
+        imageCapture.takePicture(
+            ImageCapture.OutputFileOptions.Builder(archivo).build(),
+            ContextCompat.getMainExecutor(context),
+            object : ImageCapture.OnImageSavedCallback {
+                override fun onImageSaved(output: ImageCapture.OutputFileResults) {
+                    guardando = false
+                    onFotoGuardada(archivo.name)
                 }
-                guardando = true
-                mensaje = "Guardando foto..."
 
-                imageCapture.takePicture(
-                    ImageCapture.OutputFileOptions.Builder(archivo).build(),
-                    ContextCompat.getMainExecutor(context),
-                    object : ImageCapture.OnImageSavedCallback {
-                        override fun onImageSaved(output: ImageCapture.OutputFileResults) {
-                            guardando = false
-                            onFotoGuardada(archivo.name)
-                        }
+                override fun onError(exception: ImageCaptureException) {
+                    guardando = false
+                    archivo.delete()
+                    mensaje = "Error al capturar: ${exception.message ?: "desconocido"}"
+                }
+            }
+        )
+    }
 
-                        override fun onError(exception: ImageCaptureException) {
-                            guardando = false
-                            archivo.delete()
-                            mensaje = "Error al capturar: ${exception.message ?: "desconocido"}"
-                        }
-                    }
+    if (horizontal) {
+        // Horizontal: vista previa a la izquierda y controles a la derecha, para que
+        // el botón "Tomar foto" siempre quede visible
+        Row(
+            modifier = Modifier.fillMaxSize().statusBarsPadding().padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            AndroidView(
+                factory = { previewView },
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(20.dp))
+            )
+            Column(
+                modifier = Modifier
+                    .width(240.dp)
+                    .fillMaxHeight()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text("Foto de la pizarra", style = MaterialTheme.typography.titleLarge)
+                if (iniciando) CircularProgressIndicator()
+                Text(mensaje, style = MaterialTheme.typography.bodyMedium)
+                BotonesCamara(
+                    listo = listo,
+                    guardando = guardando,
+                    onTomarFoto = tomarFoto,
+                    onCancelar = onCancelar
                 )
-            },
-            enabled = listo && !guardando,
-            modifier = Modifier.fillMaxWidth().height(52.dp)
-        ) {
-            Text(if (guardando) "Guardando..." else "📷 Tomar foto")
+            }
         }
+    } else {
+        // Vertical: igual que antes
+        Column(
+            modifier = Modifier.fillMaxSize().statusBarsPadding().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text("Foto de la pizarra", style = MaterialTheme.typography.titleLarge)
 
-        OutlinedButton(
-            onClick = onCancelar,
-            enabled = !guardando,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Cancelar")
+            if (iniciando) CircularProgressIndicator()
+
+            AndroidView(
+                factory = { previewView },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(420.dp)
+                    .clip(RoundedCornerShape(20.dp))
+            )
+
+            Text(mensaje, style = MaterialTheme.typography.bodyMedium)
+
+            BotonesCamara(
+                listo = listo,
+                guardando = guardando,
+                onTomarFoto = tomarFoto,
+                onCancelar = onCancelar
+            )
         }
+    }
+}
+
+@Composable
+private fun BotonesCamara(
+    listo: Boolean,
+    guardando: Boolean,
+    onTomarFoto: () -> Unit,
+    onCancelar: () -> Unit
+) {
+    Button(
+        onClick = onTomarFoto,
+        enabled = listo && !guardando,
+        modifier = Modifier.fillMaxWidth().height(52.dp)
+    ) {
+        Text(if (guardando) "Guardando..." else "📷 Tomar foto")
+    }
+
+    OutlinedButton(
+        onClick = onCancelar,
+        enabled = !guardando,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text("Cancelar")
     }
 }

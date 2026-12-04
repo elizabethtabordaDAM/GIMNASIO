@@ -166,7 +166,7 @@ fun EjercicioCard(ejercicio: Ejercicio, onMaquinaOcupada: (() -> Unit)? = null) 
                         contentColor = MaterialTheme.colorScheme.onSurface
                     )
                 ) {
-                    Text("🔴 Máquina ocupada, dame una alternativa")
+                    Text("🔴 Equipo no disponible, dame una alternativa")
                 }
             }
         }

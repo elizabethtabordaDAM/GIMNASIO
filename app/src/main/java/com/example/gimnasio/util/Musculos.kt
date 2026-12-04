@@ -58,3 +58,30 @@ fun movimientoDe(ejercicio: String): String {
         else -> musculoDe(ejercicio)
     }
 }
+
+/** Quita tildes y pasa a minúsculas para comparar textos sin importar los acentos. */
+fun normalizarTexto(texto: String): String =
+    java.text.Normalizer.normalize(texto.lowercase(), java.text.Normalizer.Form.NFD)
+        .replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "")
+
+/**
+ * Palabras que identifican una alternativa válida para cada tipo de movimiento.
+ * Se usan para filtrar del lado de la app, así la sugerencia sigue siendo coherente
+ * aunque el servidor devuelva más resultados de los pedidos.
+ */
+fun palabrasClaveMovimiento(movimiento: String): List<String> = when (movimiento) {
+    "Peso muerto" -> listOf("peso muerto", "rumano", "bisagra", "buenos dias", "swing", "hiperextension", "kettlebell")
+    "Sentadilla" -> listOf("sentadilla", "goblet", "hack", "zancada", "split", "bulgara", "prensa")
+    "Prensa" -> listOf("prensa", "sentadilla", "hack")
+    "Jalón" -> listOf("jalon", "dominada", "face pull", "pulldown", "remo")
+    "Remo" -> listOf("remo", "jalon", "row")
+    "Elevación lateral" -> listOf("elevacion lateral", "elevaciones laterales", "lateral", "deltoide")
+    "Press de hombro" -> listOf("hombro", "militar", "arnold", "press")
+    "Hip thrust" -> listOf("hip thrust", "puente", "gluteo")
+    "Glúteo aislado" -> listOf("patada", "abduccion", "gluteo")
+    "Curl" -> listOf("curl", "biceps", "martillo")
+    "Fondos" -> listOf("fondos", "triceps", "press cerrado")
+    "Extensión de tríceps" -> listOf("triceps", "extension", "frances")
+    "Press de pecho" -> listOf("press", "pecho", "apertura", "flexion", "fondos")
+    else -> emptyList()
+}

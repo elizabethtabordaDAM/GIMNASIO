@@ -64,7 +64,7 @@ fun OcupacionScreen(
         if (!estado.cargando && estado.error == null && estado.ocupaciones.isEmpty()) {
             item {
                 Text(
-                    "No hay reportes todavía. Entra a un día de rutina y toca \"Máquina ocupada\".",
+                    "No hay reportes todavía. Entra a un día de rutina y toca \"Equipo no disponible\".",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

@@ -26,6 +26,7 @@ data class OcupacionRequest(
 data class AlternativaDto(
     @SerializedName("id") val id: String = "",
     @SerializedName("musculo") val musculo: String = "",
+    @SerializedName("movimiento") val movimiento: String = "",
     @SerializedName("ejercicio") val ejercicio: String = "",
     @SerializedName("equipo") val equipo: String = "",
     @SerializedName("series") val series: String = "",
