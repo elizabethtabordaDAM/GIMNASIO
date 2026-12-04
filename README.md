@@ -272,7 +272,7 @@ El usuario elige cómo se siente hoy (😄 Con energía, 😐 Normal o 😴 Sin 
 ![Login](capturas/login.jpeg)
 
 ### Inicio
-![Inicio](capturas/inicio_app.jpeg)
+![Inicio](capturas/capturasinicioapp.jpeg)
 
 ### Rutina
 ![Rutina](capturas/rutina.jpeg)
@@ -299,7 +299,7 @@ El usuario elige cómo se siente hoy (😄 Con energía, 😐 Normal o 😴 Sin 
 ![Diario](capturas/diario.jpeg)
 
 ### Registrar entrenamiento
-![Registro](capturas/registro.jpeg)
+![Registro](capturas/diariodeentreamienti.jpeg)
 
 ### Cámara: foto de la pizarra de clases y horarios
 ![Cámara](capturas/camara.jpeg)
